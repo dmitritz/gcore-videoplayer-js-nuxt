@@ -1,98 +1,118 @@
-import type { Ref } from 'vue'
-
 import {
-  TelemetryEvent,
+  type PlaybackStatsReport,
   type PlaybackType,
-  type TelemetryRecord,
+  reportError,
+  trace,
 } from '@gcorevideo/player'
+import useSettingsStore from '~/store/settings'
 
-type GcoreRealtimeStatsRecord = {
-  event: 'init' | 'start' | 'watch' | 'heatmap'
-  type?: PlaybackType
-  count?: number
-  time?: number
-  total_ms?: number
+enum GcoreRealtimeStatsEvent {
+  INIT = 'init',
+  START = 'start',
+  WATCH = 'watch',
+  HEATMAP = 'heatmap',
 }
 
-export default function useStatsEndpoint(
-  streamConfigUrl: Readonly<Ref<string>>
-) {
-  let sp: Promise<WebSocket> | null = null
+export type GcoreStreamStatsInfo = {
+  streamId: number
+  uniqueId: string
+}
 
-  function send(data: TelemetryRecord) {
-    return openSocket()
-      .then((s) => s.send(JSON.stringify(translateEvent(data))))
-      .catch((error) => {
-        console.error('useStatsEndpoint', error)
-      })
-  }
+const T = 'useStatsEndpoint'
 
-  function close() {
-    if (sp) {
-      sp.then((s) => s.close())
+type HeatmapSender = (data: PlaybackStatsReport, time: number) => void
+
+export default function useStatsEndpoint() {
+  trace(`${T} enter`)
+  const settings = useSettingsStore()
+  const sp = ref<Promise<WebSocket> | null>(null)
+  const sendHeatmap = computed<HeatmapSender>(() => {
+    trace(`${T} socket has changed`, {
+      available: !!sp.value,
+    })
+    if (!sp.value) {
+      return () => {}
     }
-  }
-
-  function openSocket(): Promise<WebSocket> {
-    if (!sp) {
-      sp = new Promise<WebSocket>((resolve, reject) => {
-        fetchStatsEndpointUrl()
-          .then((url: string) => {
-            const socket = new WebSocket(url)
-            socket.onopen = () => resolve(socket)
-            socket.onerror = (error) => reject(error)
-          })
-          .catch(reject)
+    const p = sp.value
+    return (data: PlaybackStatsReport, time: number) => {
+      trace(`${T} send`, {
+        data,
+        time,
+        type: settings.playbackType,
+        streamId: settings.streamId,
+      })
+      p.then((s) =>
+        s.send(
+          JSON.stringify(
+            buildHeatmapRecord(
+              data,
+              time,
+              settings.streamId,
+              settings.visitorId,
+              settings.playbackType || 'vod',
+            ),
+          ),
+        ),
+      ).catch((error: Error) => {
+        reportError(error)
       })
     }
-    return sp
-  }
-
-  function fetchStatsEndpointUrl(): Promise<string> {
-    if (!streamConfigUrl.value) {
-      return Promise.reject(new Error('Stream config URL is not set'))
+  })
+  const close = computed<VoidFunction>(() => {
+    if (!sp.value) {
+      return () => {}
     }
-    return fetch(streamConfigUrl.value)
-      .then((res) => res.json())
-      .then((data) => {
-        if (!data.realtimeStats) {
-          return Promise.reject(
-            new Error(
-              `Realtime statistics is not available - check the player config at ${streamConfigUrl.value}`
-            )
-          )
-        }
-        return data.realtimeStats
+    const p = sp.value
+    return () => {
+      p.then((s: WebSocket) => s.close())
+      sp.value = null
+    }
+  })
+
+  watch(
+    () => settings.realtimeStatsUrl,
+    (url: string) => {
+      trace(`${T} settings.realtimeStatsUrl has changed`, {
+        value: settings.realtimeStatsUrl,
       })
+
+      if (!url) {
+        sp.value = null
+        return
+      }
+
+      sp.value = openSocket(url)
+    },
+  )
+
+  function openSocket(url: string): Promise<WebSocket> {
+    return new Promise<WebSocket>((resolve, reject) => {
+      const socket = new WebSocket(url)
+      socket.onopen = () => resolve(socket)
+      socket.onerror = (error) => reject(error)
+    })
   }
 
   return {
-    send,
+    sendHeatmap,
     close,
   }
 }
 
-function translateEvent(data: TelemetryRecord): GcoreRealtimeStatsRecord {
-  const { event, ...rest } = data
+function buildHeatmapRecord(
+  data: PlaybackStatsReport,
+  time: number,
+  streamId: number,
+  uniqueId: string,
+  type: PlaybackType,
+) {
   return {
-    event: fromTelemetryEvent(event),
-    ...rest,
-  }
-}
-
-function fromTelemetryEvent(
-  event: TelemetryEvent
-): GcoreRealtimeStatsRecord['event'] {
-  switch (event) {
-    case TelemetryEvent.Init:
-      return 'init'
-    case TelemetryEvent.Start:
-      return 'start'
-    case TelemetryEvent.Watch:
-      return 'watch'
-    case TelemetryEvent.Stall:
-      return 'heatmap'
-    default:
-      throw new Error(`Unknown telemetry event: ${event}`)
+    event: GcoreRealtimeStatsEvent.HEATMAP,
+    uniq_id: uniqueId,
+    stream_id: streamId,
+    timestamp: Math.floor(time),
+    lags: data.rebuffers,
+    buffering: data.rebufferingTime,
+    type,
   }
 }

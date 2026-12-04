@@ -4,10 +4,7 @@
 
 <script lang="ts" setup>
 import mousetrap from 'mousetrap'
-import {
-  setTracer,
-  version
-} from '@gcorevideo/player'
+import { setTracer, version } from '@gcorevideo/player'
 import {
   ChainedTracer,
   Logger,
@@ -26,11 +23,14 @@ const KEYS_GODMODE = 'i d d q d'
 
 const settings = useSettings()
 
-console.log("gcore-videoplayer-nuxt-app version %s/%s %s", pkg.version, version().gplayer, new Date().toISOString())
+console.log(
+  'gcore-videoplayer-nuxt-app version %s/%s %s',
+  pkg.version,
+  version().gplayer,
+  new Date().toISOString(),
+)
 
-const tracers: Tracer[] = [
-  createLogTracer(),
-]
+const tracers: Tracer[] = [createLogTracer()]
 
 if (import.meta.client) {
   const tags = {
@@ -38,40 +38,42 @@ if (import.meta.client) {
     build_id: import.meta.env.VITE_SENTRY_BUILD_ID,
   }
   if (import.meta.env.VITE_SENTRY_DSN) {
-    tracers.push(createSentryTracer((scope: Sentry.Scope) => {
-      getVisitorId().then((visitorId: string) => {
-        tracers.forEach((tracer) => {
-          // TODO support setTag on all tracers
-          if (tracer instanceof RemoteTracer) {
-            tracer.setTag('visitor_id', visitorId)
-          }
+    tracers.push(
+      createSentryTracer((scope: Sentry.Scope) => {
+        getVisitorId().then((visitorId: string) => {
+          tracers.forEach((tracer) => {
+            // TODO support setTag on all tracers
+            if (tracer instanceof RemoteTracer) {
+              tracer.setTag('visitor_id', visitorId)
+            }
+          })
+          scope.setTags(tags)
+          scope.setTag('visitor_id', visitorId)
         })
-        scope.setTags(tags)
-        scope.setTag('visitor_id', visitorId)
-        settings.setVisitorId(visitorId)
-        console.log("gcore-videoplayer-nuxt-app visitor_id %s", visitorId)
-      })
-    }))
+      }),
+    )
   }
-  tracers.push(new RemoteTracer(
-    undefined,
-    {
-      device: Browser.device?.replace(/ /g, '_'),
-      browser: Browser.name,
-      browser_ver: Browser.version,
-      ios: Browser.isiOS,
-      android: Browser.isAndroid,
-      mobile: Browser.isMobile,
-      localstorage: Browser.hasLocalstorage,
-      os: Browser.os.group?.replace(/ /g, '_'),
-      os_name: Browser.os.name?.replace(/ /g, '_'),
-      width: Browser.viewport.width,
-      height: Browser.viewport.height,
-    },
-    {
-      delay: 2000,
-    }
-  ))
+  tracers.push(
+    new RemoteTracer(
+      undefined,
+      {
+        device: Browser.device?.replace(/ /g, '_'),
+        browser: Browser.name,
+        browser_ver: Browser.version,
+        ios: Browser.isiOS,
+        android: Browser.isAndroid,
+        mobile: Browser.isMobile,
+        localstorage: Browser.hasLocalstorage,
+        os: Browser.os.group?.replace(/ /g, '_'),
+        os_name: Browser.os.name?.replace(/ /g, '_'),
+        width: Browser.viewport.width,
+        height: Browser.viewport.height,
+      },
+      {
+        delay: 2000,
+      },
+    ),
+  )
   const tracer = new ChainedTracer(tracers)
   setTracer(tracer)
 
@@ -93,6 +95,10 @@ if (import.meta.client) {
   if (godMode !== null) {
     settings.setGodMode()
   }
+  getVisitorId().then((visitorId: string) => {
+    settings.setVisitorId(visitorId)
+    trace(`${T}`, { visitorId })
+  })
 }
 
 function createSentryTracer(setup: (scope: Sentry.Scope) => void) {
@@ -100,9 +106,9 @@ function createSentryTracer(setup: (scope: Sentry.Scope) => void) {
   if (!client) {
     console.error('Sentry client is not initialized')
     return {
-      reportError: () => { },
-      trace: () => { },
-      setTag: () => { },
+      reportError: () => {},
+      trace: () => {},
+      setTag: () => {},
     } as Tracer
   }
   const sentryScope = Sentry.getGlobalScope()
@@ -116,6 +122,7 @@ function createLogTracer() {
 }
 
 function getVisitorId() {
+  // use https://github.com/fingerprintjs/fingerprintjs/ or otherwise obtain a unique user Id
   return new Promise<string>((resolve) => {
     const storedVisitorId = sessionStorage.getItem('visitor_id')
     if (storedVisitorId) {
