@@ -19,6 +19,7 @@ import {
   NerdStats,
   PictureInPicture,
   PlaybackRate,
+  PlaybackStats,
   Poster,
   QualityLevels,
   SeekTime,
@@ -26,19 +27,18 @@ import {
   SkipTime,
   SourceController,
   SpinnerThreeBounce,
-  Telemetry,
   Thumbnails,
   TokenRefreshPlugin,
   type PlayerPluginConstructor,
   // trace,
   VolumeFade,
+  reportError,
 } from '@gcorevideo/player'
 
 import useSettingsStore from '../store/settings'
 import { ExampleUI } from '../components/plugins/ExampleUI'
 import { PlaybackSettings } from '../components/plugins/PlaybackSettings'
 import type { PluginName } from '../types'
-import assert from 'assert'
 
 type Plugins = Partial<Record<PluginName, PlayerPluginConstructor>>
 const _P: PlayerPluginConstructor[] = [
@@ -62,6 +62,7 @@ const _P: PlayerPluginConstructor[] = [
   PictureInPicture,
   PlaybackRate,
   PlaybackSettings,
+  PlaybackStats,
   Poster,
   QualityLevels,
   SeekTime,
@@ -69,7 +70,6 @@ const _P: PlayerPluginConstructor[] = [
   SkipTime,
   SourceController,
   SpinnerThreeBounce,
-  Telemetry,
   Thumbnails,
   TokenRefreshPlugin,
   VolumeFade,
@@ -95,7 +95,10 @@ const usePluginsConfig = (excludePlugins: PluginName[] = []) => {
         return
       }
       const plugin = PLUGINS[name as PluginName]
-      assert(plugin, `Plugin ${name} not found`)
+      if (!plugin) {
+        reportError(`Plugin ${name} not found`)
+        return
+      }
       Player.unregisterPlugin(plugin.prototype.name) // TODO or just name
     })
   })
@@ -106,7 +109,13 @@ const usePluginsConfig = (excludePlugins: PluginName[] = []) => {
         return
       }
       const plugin = PLUGINS[name as PluginName]
-      assert(plugin, `Plugin ${name} not found`)
+      if (plugin === undefined) {
+        reportError
+      }
+      if (!plugin) {
+        reportError(`Plugin ${name} not found`)
+        return
+      }
       if (!disabledPlugins.value.includes(name)) {
         Player.registerPlugin(plugin as PlayerPluginConstructor)
       }

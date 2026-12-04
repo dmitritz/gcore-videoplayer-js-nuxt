@@ -1,6 +1,3 @@
-export type StreamKind = 'stream' | 'video'
-export type StreamDto = Record<string, unknown>
-
 export type PluginName =
   | 'audio_tracks'
   | 'big_mute_button'
@@ -23,13 +20,13 @@ export type PluginName =
   | 'pip'
   | 'playback_rate'
   | 'playback_settings'
+  | 'playback_stats'
   | 'poster'
   | 'seek_time'
   | 'skip_time'
   | 'share'
   | 'spinner'
   | 'source_controller'
-  | 'telemetry'
   | 'thumbnails'
   | 'token_refresh'
   | 'volume_fade'
@@ -55,12 +52,12 @@ export const PLUGIN_NAMES: PluginName[] = [
   'pip',
   'playback_rate',
   // playback_settings is a phantom plugin
+  'playback_stats',
   'poster',
   'seek_time',
   'share',
   'spinner',
   'source_controller',
-  'telemetry',
   'thumbnails',
   'token_refresh',
   'volume_fade',

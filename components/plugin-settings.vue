@@ -43,9 +43,9 @@
         title="Media control UI"
       />
       <chart-bar-icon
-        v-if="plugin === 'telemetry'"
+        v-if="plugin === 'playback_stats'"
         class="w-3 h-3"
-        title="Usage statistics"
+        title="Watch statistics (a.k.a. heatmap)"
       />
       <key-icon
         v-if="plugin === 'token_refresh'"
@@ -160,6 +160,7 @@ const PLUGIN_LABELS: Partial<Record<PluginName, string>> = {
   logo: 'Logo',
   pip: 'Picture in picture',
   playback_rate: 'Playback rate',
+  playback_stats: 'Heatmap',
   poster: 'Poster',
   skip_time: 'Skip time',
   seek_time: 'Seek time',
@@ -171,7 +172,6 @@ const PLUGIN_LABELS: Partial<Record<PluginName, string>> = {
   cc: 'Subtitles (CC)',
   thumbnails: 'Thumbnails',
   token_refresh: 'Token refresh',
-  telemetry: 'Usage statistics',
   volume_fade: 'Volume fade',
 }
 
