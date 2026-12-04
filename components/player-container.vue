@@ -21,7 +21,8 @@ import {
   MediaControl,
   Player,
   type PlayerConfig,
-  type TelemetryPluginSettings,
+  PlayerEvent,
+  trace,
 } from '@gcorevideo/player'
 
 import useSettingsStore from '../store/settings'
@@ -31,6 +32,8 @@ import gcoreSvg from '~/assets/img/gcore_orange_001.svg'
 import usePluginsConfig from '~/composables/use-plugins-config'
 import type { PluginName } from '~/types'
 import { getLogoOptions } from '~/utils/plugins'
+
+const T = 'player-container'
 
 const props = defineProps<{
   options?: Partial<PlayerConfig>
@@ -50,9 +53,9 @@ const mediaControlSettings = MediaControl.extendSettings({
   right: ['*'],
 })
 
-const streamConfigUrl = useStreamConfig(settings)
+useStreamConfig()
 
-const stats = useStatsEndpoint(streamConfigUrl)
+const stats = useStatsEndpoint()
 
 const config = computed(() =>
   $.extend(
@@ -162,11 +165,6 @@ const config = computed(() =>
         sprite: settings.thumbnails.sprite,
       },
       strings,
-      telemetry: {
-        send: (data) => {
-          stats.send(data)
-        },
-      } as TelemetryPluginSettings,
     },
     props.options,
   ),
@@ -188,6 +186,9 @@ onMounted(() => {
   rob = useResizeObserver(({ width, height }) => {
     player?.resize({ width, height })
   })
+
+  const cancel: [VoidFunction] = []
+
   setTimeout(() => {
     if (!container.value) {
       return
@@ -196,11 +197,20 @@ onMounted(() => {
     player?.attachTo(container.value)
     rob?.start(container.value)
   }, 0)
+
+  if (settings.plugins.includes('playback_stats')) {
+    cancel.push(runStats(player))
+  }
+
+  return () => {
+    cancel.forEach(cb => cb())
+  }
 })
 
 onBeforeUnmount(() => {
   rob?.stop()
   player?.destroy()
+  stats.close.value()
 })
 
 watch(config, (newConfig) => {
@@ -213,6 +223,50 @@ watch(config, (newConfig) => {
     player?.attachTo(container.value)
   }
 })
+
+function runStats(player: Player): VoidFunction {
+  trace(`${T} runStats`)
+  const WATCH_CUTOFF = 5
+  const HEATMAP_INTERVAL = 30_000
+  let lastHeatmapTime: DOMHighResTimeStamp = 0
+  let watchSent = false
+  let ended = false
+  player.on(PlayerEvent.TimeUpdate, ({ current }) => {
+    const mediaControl = player.getPlugin('media_control')
+    const playbackStats = player.getPlugin('playback_stats')
+    const time = performance.now()
+    const playbackType = settings.playbackType
+    trace(`${T} on timeupdate`, { current, lastHeatmapTime, playbackType, watchSent })
+    if (!watchSent && current >= WATCH_CUTOFF) {
+      // statsSender.sendWatch(playbackType)
+      // TODO
+      watchSent = true
+    }
+    if (playbackType !== 'vod') {
+      return
+    }
+    if (!lastHeatmapTime || time - lastHeatmapTime >= HEATMAP_INTERVAL) {
+      stats.sendHeatmap.value(playbackStats.getStats(), current)
+      lastHeatmapTime = time
+    }
+  })
+  player.on(PlayerEvent.Ended, () => {
+    if (ended) {
+      return
+    }
+    trace(`${T} stream ended, sending watch record`)
+    ended = true
+    lastHeatmapTime = 0
+    watchSent = false
+    const mediaControl = player.getPlugin('media_control')
+    const playbackStats = player.getPlugin('playback_stats')
+    const playbackType = mediaControl.playback.getPlaybackType()
+    stats.sendHeatmap.value(playbackStats.getStats(), player.getDuration())
+  })
+  return () => {
+    trace(`${T} runStats cancelled`)
+  }
+}
 </script>
 
 <style lang="css" scoped>

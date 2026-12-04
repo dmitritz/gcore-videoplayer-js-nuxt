@@ -28,6 +28,64 @@ export type LogoSettings = {
   position: LogoPosition
 }
 
+type CSSColorValue = string
+
+export type GcorePlayerDesignSettings = {
+  background_color: CSSColorValue
+  foreground_color: CSSColorValue
+  hover_color: CSSColorValue
+  text_color: CSSColorValue
+}
+
+type CSSPositionValue = string
+
+export type GcoreStreamLogoSettings = {
+  path: string | null
+  position: CSSPositionValue
+}
+
+type LanguageTag = string
+
+export type GcoreStreamSettings = {
+  assets_url: string
+  autoplay: boolean
+  clips: string | null
+  liveCatchup: boolean
+  design: GcorePlayerDesignSettings
+  disableClickOnPause: boolean
+  disableContextMenu: boolean
+  disableDblClickFullscreen: boolean
+  disableMediaControl: boolean
+  fetchEncryption: 'disabled' | ''
+  language: LanguageTag
+  logo: GcoreStreamLogoSettings
+  loop: boolean
+  multisources: GcoreStreamSourceDescription[]
+  multisources_mode: 'show_all' | ''
+  mute: boolean
+  offlineResistant: boolean
+  p2p: boolean
+  playbackType: PlaybackType
+  poster: string
+  priorityTransport: TransportPreference | ''
+  realtimeApi: string
+  realtimeStats: string
+  speedControl: boolean
+  subtitles: boolean
+}
+
+export type GcoreStreamSourceDescription = {
+  source: string
+  poster: string
+  sprite: string
+  vtt: string
+  title: string
+  description: string
+  id: number
+  live: boolean
+  projection: 'none' | 'regular'
+}
+
 type State = {
   autoplay: boolean
   dash: DashSettings
@@ -56,6 +114,10 @@ type State = {
   }
   recycleVideo: boolean
   streamConfigUrl: string
+  streamId: number
+  title: string
+  description: string
+  realtimeStatsUrl: string
 }
 
 type MainSettings = {
@@ -96,15 +158,19 @@ type Actions = {
   setStreamConfigUrl(value: string): void
   setRestrictResolution(value: number): void
   setClipsText(value: string): void
+  setStreamId(value: number): void
   setThumbnailsURL(value: string): void
   setThumbnailsVTT(value: string): void
   setThumbnailsOptions(
     options: Partial<{ backdropHeight: number; spotlightHeight: number }>,
   ): void
+  setTitle(title: string, description: string): void
   setRecycleVideo(value: boolean): void
+  setRealtimeStatsUrl(value: string): void
   setGodMode(): void
 
   load(): void
+  loadSource(sd: GcoreStreamSourceDescription): void
   persist(): Promise<string>
 }
 
@@ -286,6 +352,10 @@ const useSettingsStore = () => {
       thumbnails,
       recycleVideo: localBasic.get().recycleVideo,
       streamConfigUrl: '',
+      streamId: 0,
+      title: '',
+      description: '',
+      realtimeStatsUrl: '',
     }),
     getters: {
       serialized() {
@@ -401,6 +471,9 @@ const useSettingsStore = () => {
         this.sources = value
         localSources.set(value)
       },
+      setStreamId(value: number) {
+        this.streamId = value
+      },
       setThumbnailsURL(value: string) {
         this.thumbnails.sprite = value
         localThumbnails.set(this.thumbnails)
@@ -415,8 +488,15 @@ const useSettingsStore = () => {
         this.thumbnails = { ...this.thumbnails, ...options }
         localThumbnails.set(this.thumbnails)
       },
+      setTitle(title: string, description: string = '') {
+        this.title = title
+        this.description = description
+      },
       setVisitorId(value: string) {
         this.visitorId = value
+      },
+      setRealtimeStatsUrl(value: string) {
+        this.realtimeStatsUrl = value
       },
       reset() {
         this.autoplay = true
@@ -456,6 +536,7 @@ const useSettingsStore = () => {
           return
         }
       },
+      loadSource(sd: GcoreStreamSourceDescription) {},
       async persist() {
         return ''
       },

@@ -72,7 +72,7 @@ export class ExampleUI extends UICorePlugin {
     this.listenTo(
       this.core,
       CoreEvents.CORE_ACTIVE_CONTAINER_CHANGED,
-      this.bindActiveContainerListeners
+      this.bindActiveContainerListeners,
     )
     this.listenTo(this.core, CoreEvents.CORE_RESIZE, this.onResize)
   }
@@ -157,7 +157,7 @@ export class ExampleUI extends UICorePlugin {
     this.listenTo(
       container,
       CoreEvents.CONTAINER_DESTROYED,
-      this.onContainerDestroyed
+      this.onContainerDestroyed,
     )
     this.listenTo(container, CoreEvents.CONTAINER_ENDED, this.onEnded)
     this.listenTo(container, CoreEvents.CONTAINER_PLAY, this.onPlay)
@@ -175,13 +175,13 @@ export class ExampleUI extends UICorePlugin {
         })
         if (activePlayback.currentLevel !== -1) {
           const level = levels.find(
-            (l) => l.level === activePlayback.currentLevel
+            (l) => l.level === activePlayback.currentLevel,
           )
           if (level) {
             this.setQualityLevel(level)
           }
         }
-      }
+      },
     )
     activePlayback.on(CoreEvents.PLAYBACK_BITRATE, (level: QualityLevel) => {
       trace(`${T} PLAYBACK_BITRATE`, { level })

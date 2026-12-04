@@ -146,7 +146,7 @@ const schema = z.object({
   clips: z.string().optional(),
   dash: dashSchema.optional(),
   debug: z.string().optional(),
-  experimental: z.record(z.any()).optional(),
+  experimental: z.record(z.any(), z.any()).optional(),
   loop: z.boolean().optional(),
   mute: z.boolean().optional(),
   playbackType: z.enum(['live', 'vod']).optional(),
