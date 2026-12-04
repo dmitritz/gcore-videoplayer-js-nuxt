@@ -186,6 +186,9 @@ onMounted(() => {
   rob = useResizeObserver(({ width, height }) => {
     player?.resize({ width, height })
   })
+
+  const cancel: [VoidFunction] = []
+
   setTimeout(() => {
     if (!container.value) {
       return
@@ -196,7 +199,11 @@ onMounted(() => {
   }, 0)
 
   if (settings.plugins.includes('playback_stats')) {
-    runStats(player)
+    cancel.push(runStats(player))
+  }
+
+  return () => {
+    cancel.forEach(cb => cb())
   }
 })
 
@@ -217,7 +224,7 @@ watch(config, (newConfig) => {
   }
 })
 
-function runStats(player: Player) {
+function runStats(player: Player): VoidFunction {
   trace(`${T} runStats`)
   const WATCH_CUTOFF = 5
   const HEATMAP_INTERVAL = 30_000
@@ -256,6 +263,9 @@ function runStats(player: Player) {
     const playbackType = mediaControl.playback.getPlaybackType()
     stats.sendHeatmap.value(playbackStats.getStats(), player.getDuration())
   })
+  return () => {
+    trace(`${T} runStats cancelled`)
+  }
 }
 </script>
 

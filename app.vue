@@ -4,7 +4,7 @@
 
 <script lang="ts" setup>
 import mousetrap from 'mousetrap'
-import { setTracer, version } from '@gcorevideo/player'
+import { setTracer, trace, version } from '@gcorevideo/player'
 import {
   ChainedTracer,
   Logger,
@@ -18,6 +18,8 @@ import * as Sentry from '@sentry/nuxt'
 import pkg from './package.json'
 import { Browser } from '@clappr/core'
 import useSettings from '~/store/settings'
+
+const T = 'app'
 
 const KEYS_GODMODE = 'i d d q d'
 

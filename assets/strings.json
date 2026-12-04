@@ -46,9 +46,10 @@
         "stats.bitrate_most_used": "Bitrate most used",
         "stats.watched_percentage": "% watched",
         "stats.buffering_percentage": "% buffering",
-        "mbps": "Mbps",
-        "ms": "ms",
+        "stats._": "--",
+        "stats.no_data": "N / a",
         "stats.calculating": "Calculating... Please wait",
+        "ms": "ms",
         "off": "Off"
     },
     "pt": {
