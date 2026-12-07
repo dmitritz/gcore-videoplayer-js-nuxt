@@ -30,7 +30,7 @@
   },
   "version": "0.19.4",
   "devDependencies": {
-    "@tailwindcss/vite": "^4.3.3",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/mousetrap": "^1.6.15",
     "@types/ms": "^2.1.0",
     "dotenv": "^18.0.10",
