@@ -16,7 +16,7 @@
     "@gcorevideo/player": "^2.31.2",
     "@gcorevideo/utils": "^0.7.4",
     "@heroicons/vue": "^2.2.0",
-    "@pinia/nuxt": "^1.0.3",
+    "@pinia/nuxt": "^1.0.4",
     "@sentry/nuxt": "^11.26.0",
     "consola": "^3.4.1",
     "copy-to-clipboard": "^4.0.2",
